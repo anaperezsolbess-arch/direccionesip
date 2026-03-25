@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Juego de Dirección IP – Digitalización 4º ESO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* =========================================================
+       VARIABLES GLOBALES
+    ========================================================= */
+    :root {
+      --bg:        #0f1829;
+      --bg2:       #162035;
+      --surface:   #1e2d4a;
+      --border:    #2e4070;
+      --glow:      rgba(56,182,255,0.18);
+
+      --blue:      #38b6ff;
+      --blue-dark: #1a8fdd;
+      --green:     #22c55e;
+      --green-d:   #16a34a;
+      --orange:    #fb923c;
+      --red:       #f87171;
+      --purple:    #a78bfa;
+      --yellow:    #fbbf24;
+
+      /* colores por nivel */
+      --lv1: #38b6ff;
+      --lv2: #22c55e;
+      --lv3: #fb923c;
+      --lv4: #f87171;
+      --lv5: #a78bfa;
+
+      --text:   #e2eaff;
+      --muted:  #7a93c8;
+      --radius: 16px;
+    }
+
+    /* =========================================================
+       RESET Y BASE
+    ========================================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* Bloquear selección de texto en toda la página */
+    body {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+    /* Permitir selección solo dentro de los inputs y textareas del alumno */
+    input, textarea {
+      -webkit-user-select: text;
+      -moz-user-select: text;
+      user-select: text;
+    }
+    /* Cursor visual para indicar que el pegado está bloqueado */
+    input::-webkit-input-placeholder { user-select: none; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      /* fondo con cuadrícula tipo tech */
+      background-image:
+        linear-gradient(rgba(56,182,255,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,182,255,.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* =========================================================
+       CABECERA
+    ========================================================= */
+    header {
+      text-align: center;
+      padding: 2.5rem 1.5rem 2rem;
+      position: relative;
+    }
+    header::after {
+      content: '';
+      display: block;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--blue), transparent);
+      margin-top: 2rem;
+    }
+    .game-title {
+      font-size: clamp(1.6rem, 4vw, 2.6rem);
+      font-weight: 900;
+      letter-spacing: -.02em;
+      background: linear-gradient(135deg, var(--blue) 0%, #a5f3fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .game-subtitle {
+      margin-top: .4rem;
+      color: var(--muted);
+      font-size: .95rem;
+      font-weight: 600;
+    }
+
+    /* barra de progreso global */
+    .progress-bar-wrap {
+      max-width: 600px;
+      margin: 1.5rem auto 0;
+      background: var(--surface);
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      height: 12px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      border-radius: 99px;
+      transition: width .6s cubic-bezier(.4,0,.2,1);
+    }
+    .progress-label {
+      text-align: center;
+      font-size: .78rem;
+      color: var(--muted);
+      margin-top: .4rem;
+    }
+
+    /* =========================================================
+       CONTENEDOR PRINCIPAL
+    ========================================================= */
+    main {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 0 1.5rem 5rem;
+    }
+
+    /* =========================================================
+       MAPA DE NIVELES
+    ========================================================= */
+    .level-map {
+      display: flex;
+      justify-content: center;
+      gap: 0;
+      margin-bottom: 2.5rem;
+      flex-wrap: wrap;
+    }
+    .level-pip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .3rem;
+      position: relative;
+    }
+    .level-pip:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 16px;
+      left: calc(50% + 16px);
+      width: calc(100% - 0px);
+      height: 2px;
+      background: var(--border);
+      z-index: 0;
+    }
+    .level-pip.done:not(:last-child)::after { background: var(--green); }
+    .pip-circle {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem;
+      font-weight: 800;
+      color: var(--muted);
+      z-index: 1;
+      transition: all .3s;
+    }
+    .level-pip.active .pip-circle {
+      border-color: var(--blue);
+      color: var(--blue);
+      box-shadow: 0 0 12px rgba(56,182,255,.4);
+    }
+    .level-pip.done .pip-circle {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+    .pip-label {
+      font-size: .65rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+    .level-pip.active .pip-label { color: var(--blue); }
+    .level-pip.done  .pip-label { color: var(--green); }
+
+    /* =========================================================
+       TARJETA DE SECCIÓN
+    ========================================================= */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      margin-bottom: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      /* franja de color en el tope */
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+    }
+    /* franjas por nivel */
+    .card.intro::before   { background: var(--blue); }
+    .card.lv1::before     { background: var(--lv1); }
+    .card.lv2::before     { background: var(--lv2); }
+    .card.lv3::before     { background: var(--lv3); }
+    .card.lv4::before     { background: var(--lv4); }
+    .card.lv5::before     { background: var(--lv5); }
+
+    /* =========================================================
+       CABECERA DE NIVEL
+    ========================================================= */
+    .level-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .level-badge {
+      padding: .3rem .9rem;
+      border-radius: 99px;
+      font-size: .75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      flex-shrink: 0;
+    }
+    .badge-lv1 { background: rgba(56,182,255,.15);  color: var(--lv1); border: 1px solid rgba(56,182,255,.3); }
+    .badge-lv2 { background: rgba(34,197,94,.15);   color: var(--lv2); border: 1px solid rgba(34,197,94,.3); }
+    .badge-lv3 { background: rgba(251,146,60,.15);  color: var(--lv3); border: 1px solid rgba(251,146,60,.3); }
+    .badge-lv4 { background: rgba(248,113,113,.15); color: var(--lv4); border: 1px solid rgba(248,113,113,.3); }
+    .badge-lv5 { background: rgba(167,139,250,.15); color: var(--lv5); border: 1px solid rgba(167,139,250,.3); }
+
+    .level-header h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    /* =========================================================
+       TEORÍA – INTRO
+    ========================================================= */
+    .theory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: .85rem;
+      margin-top: .5rem;
+    }
+    .theory-item {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: .9rem 1rem;
+    }
+    .theory-item h3 {
+      font-size: .82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--blue);
+      margin-bottom: .4rem;
+    }
+    .theory-item p, .theory-item ul {
+      font-size: .83rem;
+      color: #9db4e0;
+      line-height: 1.55;
+    }
+    .theory-item ul { padding-left: 1rem; }
+
+    table.theory-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .83rem;
+      margin-top: .4rem;
+    }
+    table.theory-table th {
+      background: rgba(56,182,255,.15);
+      color: var(--blue);
+      padding: .4rem .7rem;
+      text-align: left;
+    }
+    table.theory-table td {
+      padding: .35rem .7rem;
+      border-bottom: 1px solid var(--border);
+      color: #9db4e0;
+    }
+    table.theory-table tr:last-child td { border-bottom: none; }
+
+    /* =========================================================
+       ELEMENTOS DE JUEGO
+    ========================================================= */
+
+    /* IP generada / pregunta */
+    .ip-display {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 2rem;
+      font-weight: 400;
+      letter-spacing: .1em;
+      color: #fff;
+      text-align: center;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      margin: 1rem 0;
+    }
+
+    /* botones de opción (Pública / Privada / Clase A…) */
+    .btn-group {
+      display: flex;
+      gap: .75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: .75rem;
+    }
+    .opt-btn {
+      padding: .6rem 1.6rem;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--bg2);
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      font-size: .9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .18s;
+    }
+    .opt-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .opt-btn.selected { border-color: var(--blue); background: rgba(56,182,255,.15); color: var(--blue); }
+
+    /* botón principal */
+    .btn-primary {
+      display: inline-block;
+      padding: .65rem 1.8rem;
+      background: linear-gradient(135deg, var(--blue-dark), var(--blue));
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Nunito', sans-serif;
+      font-size: .92rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .12s, box-shadow .18s;
+      box-shadow: 0 4px 14px rgba(56,182,255,.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(56,182,255,.35); }
+    .btn-primary:active { transform: scale(.97); }
+
+    .btn-green {
+      background: linear-gradient(135deg, var(--green-d), var(--green));
+      box-shadow: 0 4px 14px rgba(34,197,94,.25);
+    }
+    .btn-green:hover { box-shadow: 0 6px 20px rgba(34,197,94,.35); }
+
+    /* contador de aciertos */
+    .score-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .score-label { font-size: .85rem; color: var(--muted); font-weight: 700; }
+    .pips-container { display: flex; gap: .4rem; }
+    .pip {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: var(--bg2);
+      transition: all .3s;
+    }
+    .pip.filled { background: var(--green); border-color: var(--green); box-shadow: 0 0 8px rgba(34,197,94,.5); }
+
+    /* mensaje feedback inline */
+    .feedback {
+      display: none;
+      padding: .7rem 1rem;
+      border-radius: 8px;
+      font-size: .9rem;
+      font-weight: 700;
+      margin-top: .75rem;
+    }
+    .feedback.ok  { background: rgba(34,197,94,.15);  color: var(--green); border: 1px solid rgba(34,197,94,.3); }
+    .feedback.err { background: rgba(248,113,113,.15); color: var(--red);   border: 1px solid rgba(248,113,113,.3); }
+    .feedback.info{ background: rgba(56,182,255,.12);  color: var(--blue);  border: 1px solid rgba(56,182,255,.3); }
+
+    /* input de texto */
+    input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      background: var(--bg2);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .95rem;
+      padding: .65rem 1rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    input:focus, textarea:focus { border-color: var(--blue); }
+    textarea { resize: vertical; min-height: 120px; }
+
+    label.field-label {
+      display: block;
+      font-size: .8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+      margin-bottom: .3rem;
+    }
+    .field-wrap { margin-bottom: .85rem; }
+
+    /* cuadrícula de campos de nivel 4 */
+    .fields-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .75rem;
+    }
+
+    /* =========================================================
+       MENSAJE DE NIVEL COMPLETADO
+    ========================================================= */
+    .level-complete {
+      display: none;
+      text-align: center;
+      padding: 1.5rem;
+      background: rgba(34,197,94,.1);
+      border: 1px solid rgba(34,197,94,.35);
+      border-radius: 12px;
+      margin-top: 1.2rem;
+      animation: popIn .4s cubic-bezier(.175,.885,.32,1.275);
+    }
+    .level-complete .complete-title {
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--green);
+      margin-bottom: .4rem;
+    }
+    .level-complete p {
+      font-size: .88rem;
+      color: #9db4e0;
+      margin-bottom: 1rem;
+    }
+    .screenshot-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      background: rgba(251,191,36,.1);
+      border: 1px solid rgba(251,191,36,.35);
+      color: var(--yellow);
+      font-size: .82rem;
+      font-weight: 700;
+      padding: .45rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(.8); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    /* =========================================================
+       NIVEL BLOQUEADO
+    ========================================================= */
+    .locked-overlay {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--muted);
+    }
+    .locked-overlay .lock-icon { font-size: 2.5rem; margin-bottom: .5rem; }
+    .locked-overlay p { font-size: .9rem; }
+
+    /* =========================================================
+       PANTALLA FINAL
+    ========================================================= */
+    #final-screen {
+      display: none;
+      text-align: center;
+    }
+    .final-title {
+      font-size: 2rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--purple), var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: .5rem;
+    }
+    .stars { font-size: 2.5rem; margin-bottom: 1rem; }
+    #final-name-input {
+      max-width: 300px;
+      margin: .8rem auto .6rem;
+      font-family: 'Nunito', sans-serif;
+      font-size: 1rem;
+      text-align: center;
+    }
+
+    /* =========================================================
+       ANIMACIONES DE ENTRADA
+    ========================================================= */
+    .card { animation: fadeSlide .5s ease both; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================
+       RESPONSIVE
+    ========================================================= */
+    @media (max-width: 520px) {
+      .fields-grid { grid-template-columns: 1fr; }
+      .ip-display { font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body
+  oncopy="return false"
+  oncut="return false"
+  onpaste="return false"
+  oncontextmenu="return false"
+  onselectstart="return false"
+  ondragstart="return false"
+>
+
+<!-- ============================================================
+     CABECERA
+============================================================ -->
+<header>
+  <div class="game-title">🌐 Juego de Dirección IP</div>
+  <div class="game-subtitle">Digitalización · 4º ESO &nbsp;·&nbsp; ¡Supera los 5 niveles!</div>
+
+  <!-- Barra de progreso global -->
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="global-progress"></div>
+  </div>
+  <div class="progress-label" id="progress-label">Nivel 0 de 5 completado</div>
+
+  <!-- Mapa visual de niveles -->
+  <div class="level-map" style="margin-top:1.2rem; gap: 3rem;">
+    <div class="level-pip active" id="pip1"><div class="pip-circle">1</div><span class="pip-label">IP</span></div>
+    <div class="level-pip"        id="pip2"><div class="pip-circle">2</div><span class="pip-label">Clases</span></div>
+    <div class="level-pip"        id="pip3"><div class="pip-circle">3</div><span class="pip-label">Clase B</span></div>
+    <div class="level-pip"        id="pip4"><div class="pip-circle">4</div><span class="pip-label">Red</span></div>
+    <div class="level-pip"        id="pip5"><div class="pip-circle">5</div><span class="pip-label">Binario</span></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ==========================================================
+       INTRODUCCIÓN TEÓRICA
+  ========================================================== -->
+  <section class="card intro" id="intro-card">
+    <div class="level-header">
+      <span style="font-size:1.4rem">📖</span>
+      <h2>Teoría rápida — antes de jugar</h2>
+    </div>
+
+    <div class="theory-grid">
+
+      <div class="theory-item">
+        <h3>🌐 Dirección IP</h3>
+        <p>Número único de cada dispositivo en red. Formada por <strong>4 octetos</strong> (0–255) separados por puntos.</p>
+        <p style="margin-top:.4rem">Ej: <code style="color:var(--blue)">192.168.1.10</code></p>
+      </div>
+
+      <div class="theory-item">
+        <h3>🔒 Pública vs Privada</h3>
+        <ul>
+          <li>10.0.0.0 – 10.255.255.255</li>
+          <li>172.16.0.0 – 172.31.255.255</li>
+          <li>192.168.0.0 – 192.168.255.255</li>
+        </ul>
+        <p style="margin-top:.4rem;color:var(--muted)">El resto son públicas.</p>
+      </div>
+
+      <div class="theory-item">
+        <h3>🗂️ Clases A, B, C</h3>
+        <table class="theory-table">
+          <tr><th>Clase</th><th>1.er octeto</th></tr>
+          <tr><td>A</td><td>1 – 126</td></tr>
+          <tr><td>B</td><td>128 – 191</td></tr>
+          <tr><td>C</td><td>192 – 223</td></tr>
+        </table>
+      </div>
+
+      <div class="theory-item">
+        <h3>🎭 Máscara /24</h3>
+        <p>255.255.255.0 → los 3 primeros octetos = <strong>red</strong>, el 4.º = <strong>host</strong>.</p>
+        <p style="margin-top:.35rem">Red: X.X.X.<strong>0</strong> &nbsp;·&nbsp; Broadcast: X.X.X.<strong>255</strong></p>
+        <p>Hosts válidos: X.X.X.<strong>1</strong> → X.X.X.<strong>254</strong></p>
+      </div>
+
+      <div class="theory-item" style="grid-column: 1 / -1">
+        <h3>🔢 Binario (octetos)</h3>
+        <p>Pesos: <code style="color:var(--blue)">128 | 64 | 32 | 16 | 8 | 4 | 2 | 1</code></p>
+        <p style="margin-top:.3rem">192 = 128+64 → <code style="color:var(--green)">11000000</code> &nbsp;·&nbsp; 10 → <code style="color:var(--green)">00001010</code></p>
+      </div>
+
+    </div><!-- /theory-grid -->
+
+    <div style="text-align:center; margin-top:1.5rem">
+      <button class="btn-primary" onclick="startGame()">🚀 ¡Empezar el juego!</button>
+    </div>
+  </section>
+
+
+  <!-- ==========================================================
+       NIVEL 1 — IP pública o privada
+  ========================================================== -->
+  <section class="card lv1" id="level1" style="display:none">
+    <div class="level-header">
+      <span class="level-badge badge-lv1">Nivel 1</span>
+      <h2>¿IP pública o privada?</h2>
+    </div>
+
+    <p style="font-size:.88rem;color:var(--muted);margin-bottom:1rem">
+      Aparecerá una IP aleatoria. Clasifícala correctamente. Necesitas <strong style="color:var(--blue)">5 aciertos</strong> para avanzar.
+    </p>
+
+    <!-- contador de aciertos -->
+    <div class="score-row">
+      <span class="score-label">Aciertos:</span>
+      <div class="pips-container" id="pips1">
+        <div class="pip" id="p1-1"></div>
+        <div class="pip" id="p1-2"></div>
+        <div class="pip" id="p1-3"></div>
+        <div class="pip" id="p1-4"></div>
+        <div class="pip" id="p1-5"></div>
+      </div>
+    </div>
+
+    <!-- IP generada -->
+    <div class="ip-display" id="lv1-ip">–.–.–.–</div>
+
+    <!-- botones de opción -->
+    <div class="btn-group">
+      <button class="opt-btn" id="lv1-pub"  onclick="answerLv1('publica')">🌐 Pública</button>
+      <button class="opt-btn" id="lv1-priv" onclick="answerLv1('privada')">🔒 Privada</button>
+    </div>
+
+    <!-- feedback -->
+    <div class="feedback" id="lv1-feedback"></div>
+
+    <!-- mensaje nivel completado -->
+    <div class="level-complete" id="lv1-complete">
+      <div class="complete-title">🎉 ¡Nivel 1 completado!</div>
+      <div class="screenshot-hint">📸 Haz una captura de pantalla antes de continuar</div>
+      <p>Ya dominas la diferencia entre IPs públicas y privadas.</p>
+      <button class="btn-primary btn-green" onclick="unlockLevel(2)">Continuar al Nivel 2 →</button>
+    </div>
+  </section>
+
+
+  <!-- ==========================================================
+       NIVEL 2 — Clasificar por clase
+  ========================================================== -->
+  <section class="card lv2" id="level2" style="display:none">
+    <div class="level-header">
+      <span class="level-badge badge-lv2">Nivel 2</span>
+      <h2>¿Clase A, B o C?</h2>
+    </div>
+
+    <p style="font-size:.88rem;color:var(--muted);margin-bottom:1rem">
+      Identifica la clase de cada IP según su primer octeto. Necesitas <strong style="color:var(--green)">5 aciertos</strong>.
+    </p>
+
+    <div class="score-row">
+      <span class="score-label">Aciertos:</span>
+      <div class="pips-container" id="pips2">
+        <div class="pip" id="p2-1"></div>
+        <div class="pip" id="p2-2"></div>
+        <div class="pip" id="p2-3"></div>
+        <div class="pip" id="p2-4"></div>
+        <div class="pip" id="p2-5"></div>
+      </div>
+    </div>
+
+    <div class="ip-display" id="lv2-ip">–.–.–.–</div>
+
+    <div class="btn-group">
+      <button class="opt-btn" onclick="answerLv2('A')">🅰️ Clase A</button>
+      <button class="opt-btn" onclick="answerLv2('B')">🅱️ Clase B</button>
+      <button class="opt-btn" onclick="answerLv2('C')">🅲 Clase C</button>
+    </div>
+
+    <div class="feedback" id="lv2-feedback"></div>
+
+    <div class="level-complete" id="lv2-complete">
+      <div class="complete-title">🎉 ¡Nivel 2 completado!</div>
+      <div class="screenshot-hint">📸 Haz una captura de pantalla antes de continuar</div>
+      <p>¡Perfecto! Sabes clasificar IPs por su clase sin problema.</p>
+      <button class="btn-primary btn-green" onclick="unlockLevel(3)">Continuar al Nivel 3 →</button>
+    </div>
+  </section>
+
+
+  <!-- ==========================================================
+       NIVEL 3 — Escribir 5 IP privadas de Clase B
+  ========================================================== -->
+  <section class="card lv3" id="level3" style="display:none">
+    <div class="level-header">
+      <span class="level-badge badge-lv3">Nivel 3</span>
+      <h2>Escribe 5 IP privadas de Clase B</h2>
+    </div>
+
+    <p style="font-size:.88rem;color:var(--muted);margin-bottom:.5rem">
+      Las IP privadas de clase B están en el rango <code style="color:var(--orange)">172.16.0.0 – 172.31.255.255</code>.
+      Escribe <strong>una IP válida por línea</strong> (mínimo 5). Se comprobará cada una.
+    </p>
+
+    <div class="score-row" style="margin-top:.75rem">
+      <span class="score-label">IP válidas:</span>
+      <div class="pips-container" id="pips3">
+        <div class="pip" id="p3-1"></div>
+        <div class="pip" id="p3-2"></div>
+        <div class="pip" id="p3-3"></div>
+        <div class="pip" id="p3-4"></div>
+        <div class="pip" id="p3-5"></div>
+      </div>
+    </div>
+
+    <div class="field-wrap" style="margin-top:.75rem">
+      <label class="field-label">Tus IPs (una por línea)</label>
+      <textarea id="lv3-input" placeholder="Escribe una IP por línea..."></textarea>
+    </div>
+
+    <button class="btn-primary" onclick="checkLv3()">✔️ Validar IPs</button>
+
+    <div class="feedback" id="lv3-feedback"></div>
+
+    <div class="level-complete" id="lv3-complete">
+      <div class="complete-title">🎉 ¡Nivel 3 completado!</div>
+      <div class="screenshot-hint">📸 Haz una captura de pantalla antes de continuar</div>
+      <p>¡Excelente! Conoces el rango de IPs privadas de Clase B.</p>
+      <button class="btn-primary btn-green" onclick="unlockLevel(4)">Continuar al Nivel 4 →</button>
+    </div>
+  </section>
+
+
+  <!-- ==========================================================
+       NIVEL 4 — IP de red y broadcast /24
+  ========================================================== -->
+  <section class="card lv4" id="level4" style="display:none">
+    <div class="level-header">
+      <span class="level-badge badge-lv4">Nivel 4</span>
+      <h2>Cálculo de red y broadcast</h2>
+    </div>
+
+    <p style="font-size:.88rem;color:var(--muted);margin-bottom:1rem">
+      Dada la IP y su máscara (puede ser <code style="color:var(--red)">/8</code>, <code style="color:var(--red)">/16</code> o <code style="color:var(--red)">/24</code>), calcula los 4 valores. Necesitas <strong style="color:var(--red)">5 aciertos</strong>.
+    </p>
+
+    <div class="score-row">
+      <span class="score-label">Aciertos:</span>
+      <div class="pips-container" id="pips4">
+        <div class="pip" id="p4-1"></div>
+        <div class="pip" id="p4-2"></div>
+        <div class="pip" id="p4-3"></div>
+        <div class="pip" id="p4-4"></div>
+        <div class="pip" id="p4-5"></div>
+      </div>
+    </div>
+
+    <div class="ip-display" id="lv4-ip">–.–.–.–</div>
+
+    <div class="fields-grid">
+      <div class="field-wrap">
+        <label class="field-label">Dirección de red</label>
+        <input type="text" id="lv4-net" placeholder="X.X.X.X"/>
+      </div>
+      <div class="field-wrap">
+        <label class="field-label">Broadcast</label>
+        <input type="text" id="lv4-bcast" placeholder="X.X.X.X"/>
+      </div>
+      <div class="field-wrap">
+        <label class="field-label">Primer host válido</label>
+        <input type="text" id="lv4-first" placeholder="X.X.X.X"/>
+      </div>
+      <div class="field-wrap">
+        <label class="field-label">Último host válido</label>
+        <input type="text" id="lv4-last" placeholder="X.X.X.X"/>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="checkLv4()">✔️ Comprobar</button>
+
+    <div class="feedback" id="lv4-feedback"></div>
+
+    <div class="level-complete" id="lv4-complete">
+      <div class="complete-title">🎉 ¡Nivel 4 completado!</div>
+      <div class="screenshot-hint">📸 Haz una captura de pantalla antes de continuar</div>
+      <p>¡Dominas el cálculo de red y broadcast! Queda solo un nivel.</p>
+      <button class="btn-primary btn-green" onclick="unlockLevel(5)">Continuar al Nivel 5 →</button>
+    </div>
+  </section>
+
+
+  <!-- ==========================================================
+       NIVEL 5 — Conversión binario ↔ decimal
+  ========================================================== -->
+  <section class="card lv5" id="level5" style="display:none">
+    <div class="level-header">
+      <span class="level-badge badge-lv5">Nivel 5</span>
+      <h2>Conversión binario ↔ decimal</h2>
+    </div>
+
+    <p style="font-size:.88rem;color:var(--muted);margin-bottom:1rem">
+      Aparecerá un reto aleatorio: decimal→binario o binario→decimal. Necesitas <strong style="color:var(--purple)">5 aciertos</strong>.
+    </p>
+
+    <div class="score-row">
+      <span class="score-label">Aciertos:</span>
+      <div class="pips-container" id="pips5">
+        <div class="pip" id="p5-1"></div>
+        <div class="pip" id="p5-2"></div>
+        <div class="pip" id="p5-3"></div>
+        <div class="pip" id="p5-4"></div>
+        <div class="pip" id="p5-5"></div>
+      </div>
+    </div>
+
+    <!-- pregunta dinámica -->
+    <div style="text-align:center; margin:1rem 0">
+      <p id="lv5-question" style="font-size:.9rem;color:var(--muted);margin-bottom:.5rem"></p>
+      <div class="ip-display" id="lv5-value" style="font-size:2.2rem"></div>
+    </div>
+
+    <div class="field-wrap">
+      <label class="field-label" id="lv5-label">Tu respuesta</label>
+      <input type="text" id="lv5-answer" placeholder="Escribe aquí tu respuesta"/>
+    </div>
+
+    <button class="btn-primary" onclick="checkLv5()">✔️ Comprobar</button>
+
+    <div class="feedback" id="lv5-feedback"></div>
+
+    <!-- nivel completado → pantalla final -->
+    <div class="level-complete" id="lv5-complete">
+      <div class="complete-title">🏆 ¡Nivel 5 completado!</div>
+      <div class="screenshot-hint">📸 Haz una captura de pantalla antes de continuar</div>
+      <p>¡Increíble! Has superado todos los niveles. Introduce tu nombre para finalizar.</p>
+      <button class="btn-primary btn-green" onclick="showFinal()">Ir a la pantalla final →</button>
+    </div>
+  </section>
+
+
+  <!-- ==========================================================
+       PANTALLA FINAL
+  ========================================================== -->
+  <section class="card lv5" id="final-screen">
+    <div style="text-align:center; padding:1rem 0">
+      <div class="stars">🌟🌟🌟🌟🌟</div>
+      <div class="final-title">¡Juego completado!</div>
+      <p style="color:var(--muted);font-size:.9rem;margin-bottom:1.5rem">
+        Has demostrado que dominas el direccionamiento IPv4.<br>
+        Escribe tu nombre y haz una <strong style="color:var(--yellow)">captura de pantalla</strong> como evidencia.
+      </p>
+
+      <div class="field-wrap" style="max-width:340px;margin:0 auto">
+        <label class="field-label" style="text-align:center">Tu nombre completo</label>
+        <input type="text" id="final-name-input" placeholder="Nombre y apellidos"/>
+      </div>
+
+      <button class="btn-primary btn-green" style="margin-top:.5rem" onclick="finalize()">
+        🏁 Finalizar y mostrar certificado
+      </button>
+
+      <!-- certificado -->
+      <div id="certificate" style="display:none; margin-top:1.5rem; padding:1.5rem;
+           background:linear-gradient(135deg,rgba(167,139,250,.1),rgba(56,182,255,.1));
+           border:1px solid rgba(167,139,250,.35); border-radius:12px;">
+        <div style="font-size:1.8rem;margin-bottom:.5rem">🎓</div>
+        <div style="font-family:'Nunito',sans-serif;font-size:1.1rem;font-weight:900;color:#fff">
+          Certificado de finalización
+        </div>
+        <div style="font-size:.85rem;color:var(--muted);margin:.3rem 0">
+          Digitalización · 4º ESO · Direccionamiento IP
+        </div>
+        <div id="cert-name" style="font-size:1.5rem;font-weight:900;color:var(--purple);margin:.7rem 0"></div>
+        <div style="font-size:.82rem;color:var(--muted)" id="cert-date"></div>
+        <div style="margin-top:.75rem;font-size:.8rem;color:#7a93c8">
+          Niveles superados: <strong style="color:var(--green)">5/5</strong> · Aciertos mínimos por nivel: 5
+        </div>
+        <div style="margin-top:.5rem;font-size:.82rem;color:var(--yellow)">
+          📸 Haz una captura de pantalla de esta pantalla para entregar como evidencia final.
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+/* =============================================================
+   UTILIDADES GENERALES
+============================================================= */
+
+/** Genera un entero aleatorio entre min y max (ambos inclusive) */
+function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+/** Valida que una cadena sea una IP con formato correcto.
+    Devuelve array de 4 números o null. */
+function parseIP(str) {
+  const parts = str.trim().split('.');
+  if (parts.length !== 4) return null;
+  const nums = parts.map(p => parseInt(p, 10));
+  if (nums.some(n => isNaN(n) || n < 0 || n > 255)) return null;
+  // sin ceros iniciales (01 no es válido)
+  if (parts.some((p, i) => String(nums[i]) !== p.trim())) return null;
+  return nums;
+}
+
+/** Muestra un mensaje de feedback */
+function showFeedback(id, msg, type) {
+  const el = document.getElementById(id);
+  el.className = 'feedback ' + type;
+  el.innerHTML = msg;
+  el.style.display = 'block';
+}
+
+/** Rellena el pip de acierto número n del nivel lv */
+function fillPip(lv, n) {
+  const el = document.getElementById('p' + lv + '-' + n);
+  if (el) el.classList.add('filled');
+}
+
+/** Actualiza la barra de progreso global (0-5 niveles completados) */
+function updateProgress(done) {
+  document.getElementById('global-progress').style.width = (done / 5 * 100) + '%';
+  document.getElementById('progress-label').textContent =
+    'Nivel ' + done + ' de 5 completado' + (done === 5 ? ' — ¡Todo superado! 🏆' : '');
+}
+
+/** Marca un pip del mapa de niveles como activo o hecho */
+function setPipState(n, state) { // state: 'active' | 'done'
+  const el = document.getElementById('pip' + n);
+  el.classList.remove('active', 'done');
+  el.classList.add(state);
+}
+
+/* =============================================================
+   BLOQUEAR PEGADO en todos los inputs y textareas
+============================================================= */
+document.addEventListener('paste', function(e) { e.preventDefault(); return false; });
+// Refuerzo adicional: listener directo en cada campo al cargar el DOM
+document.querySelectorAll('input, textarea').forEach(function(el) {
+  el.addEventListener('paste', function(e) { e.preventDefault(); return false; });
+});
+function startGame() {
+  document.getElementById('intro-card').style.display = 'none';
+  document.getElementById('level1').style.display     = 'block';
+  document.getElementById('level1').scrollIntoView({ behavior:'smooth', block:'start' });
+  generateLv1();
+}
+
+/* =============================================================
+   NIVEL 1 — IP pública o privada
+============================================================= */
+let lv1Score = 0;
+let lv1Answer = ''; // 'publica' | 'privada'
+let lv1Done = false;
+
+/** Devuelve true si la IP (array de 4 nums) es privada */
+function isPrivate(oct) {
+  if (oct[0] === 10) return true;
+  if (oct[0] === 172 && oct[1] >= 16 && oct[1] <= 31) return true;
+  if (oct[0] === 192 && oct[1] === 168) return true;
+  return false;
+}
+
+/** Genera una IP aleatoria (mitad privadas, mitad públicas) */
+function randomIP() {
+  const type = rnd(0, 1); // 0=privada, 1=publica
+  if (type === 0) {
+    const range = rnd(0, 2);
+    if (range === 0) return [10, rnd(0,255), rnd(0,255), rnd(1,254)];
+    if (range === 1) return [172, rnd(16,31), rnd(0,255), rnd(1,254)];
+    return [192, 168, rnd(0,255), rnd(1,254)];
+  } else {
+    // publica: primer octeto fuera de rangos privados y especiales
+    const first = [rnd(1,9), rnd(11,126), rnd(128,171), rnd(173,191), rnd(193,223)][rnd(0,4)];
+    return [first, rnd(0,255), rnd(0,255), rnd(1,254)];
+  }
+}
+
+function generateLv1() {
+  if (lv1Done) return;
+  const oct = randomIP();
+  lv1Answer = isPrivate(oct) ? 'privada' : 'publica';
+  document.getElementById('lv1-ip').textContent = oct.join('.');
+  document.getElementById('lv1-feedback').style.display = 'none';
+  // resetear botones
+  document.querySelectorAll('#level1 .opt-btn').forEach(b => b.classList.remove('selected'));
+}
+
+function answerLv1(choice) {
+  if (lv1Done) return;
+  document.getElementById('lv1-feedback').style.display = 'none';
+
+  if (choice === lv1Answer) {
+    lv1Score++;
+    fillPip(1, lv1Score);
+    const msgs = ['¡Correcto! 🎯', '¡Muy bien! 👏', '¡Exacto! ✅', '¡Sigue así! 🔥', '¡Perfecto! 🏅'];
+    showFeedback('lv1-feedback', msgs[lv1Score - 1] + ' — Es ' + (choice === 'privada' ? '🔒 privada' : '🌐 pública'), 'ok');
+
+    if (lv1Score >= 5) {
+      lv1Done = true;
+      document.getElementById('lv1-complete').style.display = 'block';
+      setPipState(1, 'done');
+      updateProgress(1);
+      return;
+    }
+  } else {
+    const correct = lv1Answer === 'privada' ? '🔒 privada' : '🌐 pública';
+    showFeedback('lv1-feedback', '❌ Incorrecto. Era ' + correct + '. ¡Inténtalo de nuevo!', 'err');
+  }
+
+  // siguiente IP tras breve pausa
+  setTimeout(generateLv1, 1100);
+}
+
+/* =============================================================
+   NIVEL 2 — Clasificar por clase
+============================================================= */
+let lv2Score = 0;
+let lv2Answer = ''; // 'A' | 'B' | 'C'
+let lv2Done = false;
+
+/** Genera una IP de clase A, B o C aleatoriamente */
+function randomClassIP() {
+  const cls = ['A','B','C'][rnd(0,2)];
+  let first;
+  if      (cls === 'A') first = rnd(1, 126);
+  else if (cls === 'B') first = rnd(128, 191);
+  else                  first = rnd(192, 223);
+  return { oct: [first, rnd(0,255), rnd(0,255), rnd(1,254)], cls };
+}
+
+function generateLv2() {
+  if (lv2Done) return;
+  const { oct, cls } = randomClassIP();
+  lv2Answer = cls;
+  document.getElementById('lv2-ip').textContent = oct.join('.');
+  document.getElementById('lv2-feedback').style.display = 'none';
+}
+
+function answerLv2(choice) {
+  if (lv2Done) return;
+
+  if (choice === lv2Answer) {
+    lv2Score++;
+    fillPip(2, lv2Score);
+    const msgs = ['¡Bien! 🎯','¡Correcto! ✅','¡Excelente! 🌟','¡Sigue así! 💪','¡Perfecto! 🏅'];
+    showFeedback('lv2-feedback',
+      msgs[lv2Score-1] + ' — Clase <strong>' + choice + '</strong> correcta.', 'ok');
+
+    if (lv2Score >= 5) {
+      lv2Done = true;
+      document.getElementById('lv2-complete').style.display = 'block';
+      setPipState(2, 'done');
+      updateProgress(2);
+      return;
+    }
+  } else {
+    showFeedback('lv2-feedback',
+      '❌ Incorrecto. Era Clase <strong>' + lv2Answer + '</strong>. ¡Prueba otra vez!', 'err');
+  }
+
+  setTimeout(generateLv2, 1100);
+}
+
+/* =============================================================
+   NIVEL 3 — Escribir 5 IP privadas de Clase B
+============================================================= */
+let lv3Score = 0;
+let lv3Done  = false;
+
+/** Comprueba si una IP (como string) es privada Clase B */
+function isPrivateBclassB(str) {
+  const oct = parseIP(str);
+  if (!oct) return false;
+  return oct[0] === 172 && oct[1] >= 16 && oct[1] <= 31;
+}
+
+function checkLv3() {
+  if (lv3Done) return;
+
+  const raw = document.getElementById('lv3-input').value;
+  const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+  if (lines.length < 5) {
+    showFeedback('lv3-feedback', '⚠️ Escribe al menos 5 IPs, una por línea.', 'err');
+    return;
+  }
+
+  let valid = 0;
+  const details = [];
+
+  lines.forEach(line => {
+    if (isPrivateBclassB(line)) {
+      valid++;
+      details.push('✅ ' + line);
+    } else {
+      details.push('❌ ' + line + ' (no válida)');
+    }
+  });
+
+  // actualizar marcadores
+  const prev = lv3Score;
+  lv3Score = Math.min(5, valid);
+  for (let i = prev + 1; i <= lv3Score; i++) fillPip(3, i);
+
+  const msg = details.join('<br>') +
+    '<br><br>IPs válidas encontradas: <strong>' + valid + '</strong>';
+
+  if (lv3Score >= 5) {
+    lv3Done = true;
+    showFeedback('lv3-feedback', '🎉 ' + msg, 'ok');
+    document.getElementById('lv3-complete').style.display = 'block';
+    setPipState(3, 'done');
+    updateProgress(3);
+  } else {
+    showFeedback('lv3-feedback',
+      msg + '<br><br>Necesitas al menos 5 IPs válidas. Corrígelas e inténtalo de nuevo.', 'err');
+  }
+}
+
+/* =============================================================
+   NIVEL 4 — Cálculo red y broadcast /24
+============================================================= */
+let lv4Score = 0;
+let lv4Done  = false;
+let lv4Current = null; // { a, b, c, d }
+
+/**
+ * Genera una IP aleatoria con máscara /8, /16 o /24 de forma equilibrada.
+ * Calcula y almacena los valores correctos de red, broadcast y rango de hosts.
+ */
+function generateLv4() {
+  if (lv4Done) return;
+
+  // Elegir máscara aleatoriamente entre /8, /16 y /24
+  const mask = [8, 16, 24][rnd(0, 2)];
+
+  let a, b, c, d;
+
+  if (mask === 8) {
+    // Clase A: primer octeto 1-126, resto aleatorios (host en los últimos 3 octetos)
+    a = rnd(1, 126);
+    b = rnd(1, 254);
+    c = rnd(0, 255);
+    d = rnd(1, 254);
+  } else if (mask === 16) {
+    // Clase B: primer octeto 128-191
+    a = rnd(128, 191);
+    b = rnd(0, 255);
+    c = rnd(1, 254);
+    d = rnd(1, 254);
+  } else {
+    // Clase C / privadas conocidas con /24
+    const tipo = rnd(0, 2);
+    if (tipo === 0) { a = 10;  b = rnd(0,255); }
+    else if (tipo === 1) { a = 172; b = rnd(16,31); }
+    else { a = 192; b = 168; }
+    c = rnd(0, 255);
+    d = rnd(1, 254);
+  }
+
+  // Calcular red y broadcast según la máscara
+  let netOctets, bcastOctets, firstHost, lastHost;
+  if (mask === 8) {
+    netOctets   = [a, 0, 0, 0];
+    bcastOctets = [a, 255, 255, 255];
+    firstHost   = [a, 0, 0, 1];
+    lastHost    = [a, 255, 255, 254];
+  } else if (mask === 16) {
+    netOctets   = [a, b, 0, 0];
+    bcastOctets = [a, b, 255, 255];
+    firstHost   = [a, b, 0, 1];
+    lastHost    = [a, b, 255, 254];
+  } else {
+    netOctets   = [a, b, c, 0];
+    bcastOctets = [a, b, c, 255];
+    firstHost   = [a, b, c, 1];
+    lastHost    = [a, b, c, 254];
+  }
+
+  lv4Current = {
+    correctNet:   netOctets.join('.'),
+    correctBcast: bcastOctets.join('.'),
+    correctFirst: firstHost.join('.'),
+    correctLast:  lastHost.join('.'),
+    mask
+  };
+
+  document.getElementById('lv4-ip').textContent = `${a}.${b}.${c}.${d} /${mask}`;
+  document.getElementById('lv4-feedback').style.display = 'none';
+  ['lv4-net','lv4-bcast','lv4-first','lv4-last'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+}
+
+function checkLv4() {
+  if (lv4Done || !lv4Current) return;
+  const { correctNet, correctBcast, correctFirst, correctLast } = lv4Current;
+
+  const userNet   = document.getElementById('lv4-net').value.trim();
+  const userBcast = document.getElementById('lv4-bcast').value.trim();
+  const userFirst = document.getElementById('lv4-first').value.trim();
+  const userLast  = document.getElementById('lv4-last').value.trim();
+
+  const allOk = userNet   === correctNet   &&
+                userBcast === correctBcast  &&
+                userFirst === correctFirst  &&
+                userLast  === correctLast;
+
+  if (allOk) {
+    lv4Score++;
+    fillPip(4, lv4Score);
+    showFeedback('lv4-feedback', '🎯 ¡Correcto! Todos los valores son exactos.', 'ok');
+
+    if (lv4Score >= 5) {
+      lv4Done = true;
+      document.getElementById('lv4-complete').style.display = 'block';
+      setPipState(4, 'done');
+      updateProgress(4);
+      return;
+    }
+    setTimeout(generateLv4, 1200);
+  } else {
+    let hints = '';
+    if (userNet   !== correctNet)   hints += `<br>• ❌ Dirección de red incorrecta`;
+    if (userBcast !== correctBcast) hints += `<br>• ❌ Broadcast incorrecto`;
+    if (userFirst !== correctFirst) hints += `<br>• ❌ Primer host incorrecto`;
+    if (userLast  !== correctLast)  hints += `<br>• ❌ Último host incorrecto`;
+    showFeedback('lv4-feedback', '❌ Hay errores, revisa estos campos:' + hints, 'err');
+  }
+}
+
+/* =============================================================
+   NIVEL 5 — Binario ↔ Decimal
+============================================================= */
+let lv5Score = 0;
+let lv5Done  = false;
+let lv5Type  = ''; // 'dec2bin' | 'bin2dec'
+let lv5Correct = '';
+
+function generateLv5() {
+  if (lv5Done) return;
+  lv5Type = rnd(0,1) === 0 ? 'dec2bin' : 'bin2dec';
+  document.getElementById('lv5-answer').value = '';
+  document.getElementById('lv5-feedback').style.display = 'none';
+
+  if (lv5Type === 'dec2bin') {
+    const num = rnd(0, 255);
+    lv5Correct = num.toString(2).padStart(8, '0');
+    document.getElementById('lv5-question').textContent = 'Convierte este número decimal a binario (8 bits):';
+    document.getElementById('lv5-value').textContent   = String(num);
+    document.getElementById('lv5-label').textContent   = 'Binario (8 dígitos, ej: 11000000)';
+  } else {
+    const num = rnd(0, 255);
+    const bin = num.toString(2).padStart(8, '0');
+    lv5Correct = String(num);
+    document.getElementById('lv5-question').textContent = 'Convierte este número binario a decimal:';
+    document.getElementById('lv5-value').textContent   = bin;
+    document.getElementById('lv5-label').textContent   = 'Decimal (número entre 0 y 255)';
+  }
+}
+
+function checkLv5() {
+  if (lv5Done) return;
+  const answer = document.getElementById('lv5-answer').value.trim();
+
+  if (!answer) {
+    showFeedback('lv5-feedback', '⚠️ Escribe tu respuesta antes de comprobar.', 'err');
+    return;
+  }
+
+  // Para decimal→binario: aceptar sin ceros iniciales también
+  let isCorrect = false;
+  if (lv5Type === 'dec2bin') {
+    // aceptar con o sin ceros a la izquierda
+    const clean = answer.replace(/^0+/, '') || '0';
+    const correctClean = lv5Correct.replace(/^0+/, '') || '0';
+    isCorrect = clean === correctClean || answer === lv5Correct;
+  } else {
+    isCorrect = answer === lv5Correct;
+  }
+
+  if (isCorrect) {
+    lv5Score++;
+    fillPip(5, lv5Score);
+    const msgs = ['¡Correcto! 🔢','¡Bien calculado! 🧮','¡Exacto! ✅','¡Eres un crack! 🤓','¡Perfecto! 🏆'];
+    showFeedback('lv5-feedback', msgs[lv5Score-1], 'ok');
+
+    if (lv5Score >= 5) {
+      lv5Done = true;
+      document.getElementById('lv5-complete').style.display = 'block';
+      setPipState(5, 'done');
+      updateProgress(5);
+      return;
+    }
+    setTimeout(generateLv5, 1100);
+  } else {
+    showFeedback('lv5-feedback',
+      '❌ Incorrecto. La respuesta correcta era <strong>' + lv5Correct + '</strong>. ¡Inténtalo!', 'err');
+    setTimeout(generateLv5, 1400);
+  }
+}
+
+/* =============================================================
+   DESBLOQUEO DE NIVELES
+============================================================= */
+function unlockLevel(n) {
+  // Ocultar mensaje de completado del nivel anterior si hace falta
+  const card = document.getElementById('level' + n);
+  card.style.display = 'block';
+
+  // Marcar pip como activo
+  setPipState(n, 'active');
+
+  // Hacer scroll suave
+  card.scrollIntoView({ behavior:'smooth', block:'start' });
+
+  // Inicializar el nivel correspondiente
+  if (n === 2) generateLv2();
+  if (n === 4) generateLv4();
+  if (n === 5) generateLv5();
+}
+
+/* =============================================================
+   PANTALLA FINAL
+============================================================= */
+function showFinal() {
+  document.getElementById('level5').style.display      = 'none';
+  document.getElementById('final-screen').style.display = 'block';
+  document.getElementById('final-screen').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function finalize() {
+  const input = document.getElementById('final-name-input');
+  const name  = input.value.trim();
+  if (!name) {
+    alert('Por favor, escribe tu nombre antes de finalizar.');
+    return;
+  }
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('es-ES', { day:'2-digit', month:'long', year:'numeric' }) +
+                  ' · ' + now.toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' });
+
+  document.getElementById('cert-name').textContent = name;
+  document.getElementById('cert-date').textContent = 'Fecha: ' + dateStr;
+  document.getElementById('certificate').style.display = 'block';
+
+  // Bloquear el campo de nombre y el botón para que no se pueda cambiar
+  input.value    = name;
+  input.disabled = true;
+  input.style.opacity = '.5';
+  const btn = input.nextElementSibling;
+  if (btn) { btn.disabled = true; btn.style.opacity = '.4'; btn.style.cursor = 'default'; }
+
+  document.getElementById('certificate').scrollIntoView({ behavior:'smooth', block:'center' });
+}
+</script>
+
+</body>
+</html>
